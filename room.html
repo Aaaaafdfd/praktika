@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Умный дом — Комната</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: radial-gradient(circle at 20% 30%, #14141f, #0b0b12);
+            min-height: 100vh;
+            padding: 24px 20px;
+            color: #f0f0f0;
+        }
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: #2a2a3a;
+            padding: 10px 20px;
+            border-radius: 40px;
+            margin-bottom: 28px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: 0.2s;
+            border: 1px solid #2d7aff50;
+        }
+        .back-link:hover {
+            background: #2d7aff20;
+            transform: translateX(-3px);
+        }
+        .room-title {
+            font-size: 32px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+        .room-meta {
+            margin-bottom: 32px;
+            color: #aaa;
+        }
+        .devices-list {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        .device-card {
+            background: #20212e;
+            border-radius: 38px;
+            padding: 20px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 16px;
+            transition: 0.2s;
+            border: 1px solid #2a2b3c;
+        }
+        .device-left {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+        }
+        .device-icon svg {
+            width: 44px;
+            height: 44px;
+        }
+        .device-info h3 {
+            font-size: 20px;
+            font-weight: 500;
+        }
+        .device-info p {
+            font-size: 13px;
+            color: #aaa;
+        }
+        .controls {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+        }
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        input[type="range"] {
+            width: 140px;
+            height: 4px;
+            -webkit-appearance: none;
+            background: #2d2d42;
+            border-radius: 10px;
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            background: #2d7aff;
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 0 6px #2d7aff;
+        }
+        .temp-value {
+            font-weight: 600;
+            min-width: 45px;
+        }
+        .toggle-switch {
+            width: 54px;
+            height: 30px;
+            background: #2d2d42;
+            border-radius: 40px;
+            display: flex;
+            align-items: center;
+            padding: 3px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .toggle-switch.active {
+            background: #2d7aff;
+        }
+        .toggle-knob {
+            width: 24px;
+            height: 24px;
+            background: #ddd;
+            border-radius: 50%;
+            transition: 0.25s;
+            transform: translateX(0);
+        }
+        .toggle-switch.active .toggle-knob {
+            transform: translateX(24px);
+            background: white;
+        }
+        @media (max-width: 600px) {
+            .device-card { flex-direction: column; align-items: flex-start; }
+            .controls { width: 100%; justify-content: space-between; }
+        }
+        .neo-button {
+            background: #2a2a3a;
+            border: none;
+            border-radius: 40px;
+            padding: 8px 18px;
+            color: white;
+            font-weight: 500;
+            box-shadow: 5px 5px 12px #0a0a0f, -3px -3px 8px #2f2f42;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="back-link" id="backBtn">
+        ← Назад ко всем комнатам
+    </div>
+    <div class="room-title" id="roomName">Гостиная</div>
+    <div class="room-meta" id="roomMeta">Управляйте устройствами и климатом</div>
+
+    <div class="devices-list" id="devicesContainer"></div>
+</div>
+
+<script>
+    const urlParams = new URLSearchParams(window.location.search);
+    const roomId = urlParams.get('id') || 1;
+    const roomName = decodeURIComponent(urlParams.get('name') || 'Гостиная');
+
+    document.getElementById('roomName').innerText = roomName;
+
+    // Мок устройств для комнаты
+    const devicesMock = {
+        1: [  // Гостиная
+            { id: 101, name: "Люстра LED", type: "light", state: true, brightness: 80, temp: null },
+            { id: 102, name: "Термостат", type: "climate", state: true, temp: 22, brightness: null },
+            { id: 103, name: "Торшер", type: "light", state: false, brightness: 30, temp: null }
+        ],
+        2: [  // Кухня
+            { id: 201, name: "Основной свет", type: "light", state: true, brightness: 100 },
+            { id: 202, name: "Умная розетка", type: "outlet", state: false }
+        ],
+        3: [  // Спальня
+            { id: 301, name: "Ночник", type: "light", state: true, brightness: 20 },
+            { id: 302, name: "Кондиционер", type: "climate", state: true, temp: 20 }
+        ],
+        4: [  // Кабинет
+            { id: 401, name: "Рабочий свет", type: "light", state: false, brightness: 70 },
+            { id: 402, name: "Обогреватель", type: "climate", state: true, temp: 21 }
+        ]
+    };
+
+    const devices = devicesMock[roomId] || devicesMock[1];
+
+    function renderDevices() {
+        const container = document.getElementById('devicesContainer');
+        container.innerHTML = '';
+        devices.forEach(device => {
+            const card = document.createElement('div');
+            card.className = 'device-card';
+
+            let iconSvg = '';
+            if (device.type === 'light') {
+                iconSvg = `<svg viewBox="0 0 24 24" fill="none" stroke="${device.state ? '#2d7aff' : '#6c6c82'}" stroke-width="1.5"><path d="M12 3v1M12 20v1M3 12h1M20 12h1M5.6 5.6l.7.7M17.7 17.7l.7.7"/><circle cx="12" cy="12" r="2"/></svg>`;
+            } else if (device.type === 'climate') {
+                iconSvg = `<svg viewBox="0 0 24 24" fill="none" stroke="${device.state ? '#2d7aff' : '#aaa'}" stroke-width="1.5"><path d="M12 2v4M12 18v4M4 12H2M22 12h-2M19 5l-3 3M8 16l-3 3"/><circle cx="12" cy="12" r="4"/></svg>`;
+            } else {
+                iconSvg = `<svg viewBox="0 0 24 24" fill="none" stroke="${device.state ? '#2d7aff' : '#aaa'}" stroke-width="1.5"><rect x="4" y="8" width="16" height="12" rx="1"/><path d="M8 5v3M16 5v3"/></svg>`;
+            }
+
+            let controlsHtml = '';
+            if (device.type === 'light' && device.brightness !== undefined) {
+                controlsHtml = `
+                    <div class="slider-container">
+                        <span>💡</span>
+                        <input type="range" min="0" max="100" value="${device.brightness}" class="brightness-slider" data-id="${device.id}">
+                        <span class="temp-value">${device.brightness}%</span>
+                    </div>
+                `;
+            } else if (device.type === 'climate' && device.temp !== undefined) {
+                controlsHtml = `
+                    <div class="slider-container">
+                        <span>🌡️</span>
+                        <input type="range" min="16" max="30" value="${device.temp}" step="0.5" class="temp-slider" data-id="${device.id}">
+                        <span class="temp-value">${device.temp}°C</span>
+                    </div>
+                `;
+            }
+
+            const toggleActive = device.state ? 'active' : '';
+            card.innerHTML = `
+                <div class="device-left">
+                    <div class="device-icon">${iconSvg}</div>
+                    <div class="device-info">
+                        <h3>${device.name}</h3>
+                        <p>${device.type === 'light' ? 'Освещение' : (device.type === 'climate' ? 'Климат' : 'Розетка')}</p>
+                    </div>
+                </div>
+                <div class="controls">
+                    ${controlsHtml}
+                    <div class="toggle-switch ${toggleActive}" data-device-id="${device.id}">
+                        <div class="toggle-knob"></div>
+                    </div>
+                </div>
+            `;
+            container.appendChild(card);
+
+            // тумблер
+            const toggleDiv = card.querySelector('.toggle-switch');
+            toggleDiv.addEventListener('click', async (e) => {
+                e.stopPropagation();
+                if (window.navigator?.vibrate) window.navigator.vibrate(15);
+                toggleDiv.classList.toggle('active');
+                const newState = toggleDiv.classList.contains('active');
+                device.state = newState;
+                // обновить иконку
+                const iconBox = card.querySelector('.device-icon svg');
+                if (iconBox) {
+                    const newStroke = newState ? '#2d7aff' : '#6c6c82';
+                    iconBox.setAttribute('stroke', newStroke);
+                }
+                // небольшая анимация
+            });
+
+            // слайдер яркости
+            const brightSlider = card.querySelector('.brightness-slider');
+            if (brightSlider) {
+                brightSlider.addEventListener('input', (e) => {
+                    const val = e.target.value;
+                    card.querySelector('.temp-value').innerText = val + '%';
+                    if (window.navigator?.vibrate) window.navigator.vibrate(8);
+                    device.brightness = parseInt(val);
+                });
+            }
+            const tempSlider = card.querySelector('.temp-slider');
+            if (tempSlider) {
+                tempSlider.addEventListener('input', (e) => {
+                    const val = e.target.value;
+                    card.querySelector('.temp-value').innerText = val + '°C';
+                    if (window.navigator?.vibrate) window.navigator.vibrate(8);
+                    device.temp = parseFloat(val);
+                });
+            }
+        });
+    }
+
+    document.getElementById('backBtn').addEventListener('click', () => {
+        window.location.href = 'index.html';
+    });
+
+    renderDevices();
+</script>
+</body>
+</html>

@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Умный дом — Управление устройством</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: radial-gradient(circle at 30% 40%, #13131e, #08080e);
+            min-height: 100vh;
+            padding: 28px 20px;
+            color: #eef;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        .nav-chain {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 30px;
+            font-size: 14px;
+            background: #20212e80;
+            padding: 8px 16px;
+            border-radius: 80px;
+            width: fit-content;
+            backdrop-filter: blur(5px);
+        }
+        .nav-chain span {
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .nav-chain span:hover { color: #2d7aff; }
+        .device-card-detail {
+            background: #20212e;
+            border-radius: 48px;
+            padding: 32px;
+            box-shadow: 0 25px 35px -15px black;
+            text-align: center;
+        }
+        .main-icon svg {
+            width: 100px;
+            height: 100px;
+            margin: 20px auto;
+            filter: drop-shadow(0 8px 12px #00000050);
+        }
+        h2 {
+            font-size: 28px;
+            font-weight: 600;
+            margin: 16px 0 8px;
+        }
+        .detail-control {
+            margin: 32px 0;
+        }
+        .power-toggle {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 32px;
+        }
+        .big-toggle {
+            width: 90px;
+            height: 44px;
+            background: #2d2d42;
+            border-radius: 60px;
+            display: flex;
+            align-items: center;
+            padding: 4px;
+            cursor: pointer;
+            transition: 0.25s;
+        }
+        .big-toggle.active {
+            background: #2d7aff;
+        }
+        .big-knob {
+            width: 36px;
+            height: 36px;
+            background: white;
+            border-radius: 50%;
+            transition: 0.25s;
+            transform: translateX(0);
+        }
+        .big-toggle.active .big-knob {
+            transform: translateX(46px);
+        }
+        .slider-section {
+            text-align: left;
+            margin-top: 24px;
+        }
+        .slider-section label {
+            font-weight: 500;
+            display: block;
+            margin-bottom: 10px;
+        }
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            -webkit-appearance: none;
+            background: #2d2d42;
+            border-radius: 10px;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 22px;
+            height: 22px;
+            background: #2d7aff;
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 0 8px #2d7aff;
+        }
+        .value-display {
+            margin-top: 12px;
+            font-size: 24px;
+            font-weight: 600;
+            text-align: center;
+        }
+        .graph-preview {
+            margin-top: 36px;
+            background: #171823;
+            border-radius: 32px;
+            padding: 18px;
+        }
+        .graph-bars {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            align-items: flex-end;
+            height: 110px;
+            margin-top: 12px;
+        }
+        .graph-bar {
+            background: #2d7aff;
+            width: 100%;
+            border-radius: 8px;
+            opacity: 0.7;
+        }
+        button.neo-back {
+            margin-top: 28px;
+            background: #2a2a3c;
+            border: none;
+            padding: 12px 22px;
+            border-radius: 46px;
+            font-weight: 500;
+            cursor: pointer;
+            color: white;
+            width: 100%;
+            font-family: Poppins, sans-serif;
+            box-shadow: 6px 6px 12px #0a0a0f, -2px -2px 6px #303040;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="nav-chain">
+        <span id="toHome">🏠 Все комнаты</span> / <span id="toRoom">Комната</span> / <span style="color:#2d7aff">Устройство</span>
+    </div>
+
+    <div class="device-card-detail" id="deviceDetail">
+        <!-- динамически -->
+    </div>
+</div>
+
+<script>
+    const urlParams = new URLSearchParams(window.location.search);
+    const deviceId = parseInt(urlParams.get('deviceId') || 101);
+    const deviceType = urlParams.get('type') || 'light';
+    const deviceName = decodeURIComponent(urlParams.get('name') || 'Основной светильник');
+    const roomIdBack = urlParams.get('roomId') || 1;
+    const roomNameBack = decodeURIComponent(urlParams.get('roomName') || 'Гостиная');
+
+    // Состояние
+    let isOn = true;
+    let brightness = 75;
+    let temperature = 22;
+
+    const detailDiv = document.getElementById('deviceDetail');
+
+    function renderDetail() {
+        let iconHtml = '';
+        if (deviceType === 'light') {
+            iconHtml = `<svg viewBox="0 0 24 24" fill="none" stroke="${isOn ? '#2d7aff' : '#6f6f8a'}" stroke-width="1.5"><path d="M12 3v1M12 20v1M3 12h1M20 12h1M5.6 5.6l.7.7M17.7 17.7l.7.7"/><circle cx="12" cy="12" r="2"/></svg>`;
+        } else {
+            iconHtml = `<svg viewBox="0 0 24 24" fill="none" stroke="${isOn ? '#2d7aff' : '#8a8aa0'}" stroke-width="1.5"><path d="M12 2v4M12 18v4M4 12H2M22 12h-2M19 5l-3 3M8 16l-3 3"/><circle cx="12" cy="12" r="4"/></svg>`;
+        }
+
+        let controlsHtml = '';
+        if (deviceType === 'light') {
+            controlsHtml = `
+                <div class="slider-section">
+                    <label>💡 Яркость, %</label>
+                    <input type="range" id="brightSlider" min="0" max="100" value="${brightness}">
+                    <div class="value-display" id="brightVal">${brightness}%</div>
+                </div>
+            `;
+        } else {
+            controlsHtml = `
+                <div class="slider-section">
+                    <label>🌡️ Температура, °C</label>
+                    <input type="range" id="tempSlider" min="16" max="30" step="0.5" value="${temperature}">
+                    <div class="value-display" id="tempVal">${temperature}°C</div>
+                </div>
+            `;
+        }
+
+        detailDiv.innerHTML = `
+            <div class="main-icon">${iconHtml}</div>
+            <h2>${deviceName}</h2>
+            <p style="margin-bottom: 8px;">${deviceType === 'light' ? 'Осветительный прибор' : 'Климатическое устройство'}</p>
+            <div class="power-toggle">
+                <div class="big-toggle ${isOn ? 'active' : ''}" id="bigToggle">
+                    <div class="big-knob"></div>
+                </div>
+            </div>
+            <div class="detail-control" id="detailControls">
+                ${controlsHtml}
+            </div>
+            <div class="graph-preview">
+                <div>📊 Потребление / работа за день</div>
+                <div class="graph-bars" id="miniGraph"></div>
+            </div>
+            <button class="neo-back" id="backToRoomBtn">← Вернуться в комнату</button>
+        `;
+
+        // переключение питания
+        const toggle = document.getElementById('bigToggle');
+        toggle.addEventListener('click', () => {
+            if (window.navigator?.vibrate) window.navigator.vibrate(20);
+            toggle.classList.toggle('active');
+            isOn = toggle.classList.contains('active');
+            renderDetail(); // перерисовка
+        });
+
+        // слайдеры
+        if (deviceType === 'light') {
+            const slider = document.getElementById('brightSlider');
+            const valSpan = document.getElementById('brightVal');
+            slider.addEventListener('input', (e) => {
+                brightness = e.target.value;
+                valSpan.innerText = brightness + '%';
+                if (window.navigator?.vibrate) window.navigator.vibrate(6);
+                // обновим иконку динамически, если нужно
+                const iconSvg = detailDiv.querySelector('.main-icon svg');
+                if (iconSvg) iconSvg.setAttribute('stroke', isOn ? '#2d7aff' : '#6f6f8a');
+            });
+        } else {
+            const slider = document.getElementById('tempSlider');
+            const valSpan = document.getElementById('tempVal');
+            slider.addEventListener('input', (e) => {
+                temperature = e.target.value;
+                valSpan.innerText = temperature + '°C';
+                if (window.navigator?.vibrate) window.navigator.vibrate(6);
+            });
+        }
+
+        drawMiniGraph();
+    }
+
+    function drawMiniGraph() {
+        const graphDiv = document.getElementById('miniGraph');
+        if (!graphDiv) return;
+        const data = [2.1, 2.5, 2.2, 3.0, 2.8, 2.4];
+        graphDiv.innerHTML = '';
+        data.forEach(v => {
+            const bar = document.createElement('div');
+            bar.style.flex = '1';
+            bar.style.height = (v / 3.5) * 90 + 'px';
+            bar.style.background = '#2d7aff';
+            bar.style.borderRadius = '8px';
+            graphDiv.appendChild(bar);
+        });
+    }
+
+    document.getElementById('toHome').onclick = () => window.location.href = 'index.html';
+    document.getElementById('toRoom').onclick = () => window.location.href = `room.html?id=${roomIdBack}&name=${encodeURIComponent(roomNameBack)}`;
+    window.backToRoom = () => window.location.href = `room.html?id=${roomIdBack}&name=${encodeURIComponent(roomNameBack)}`;
+
+    renderDetail();
+    document.addEventListener('click', (e) => {
+        if (e.target.id === 'backToRoomBtn') window.backToRoom();
+    });
+</script>
+</body>
+</html>
